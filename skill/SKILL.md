@@ -61,7 +61,8 @@ edges(src TEXT, rel TEXT, dst TEXT, file TEXT, line INTEGER, message TEXT)
   `Const.class_method(...)` on a repo constant, or any method on
   `Const.new(...)`; the ActiveRecord query surface —
   `find`/`where`/`create`/`new`/… — is excluded, but scopes and custom class
-  methods are kept), `persists` (the *write* subset of that surface —
+  methods are kept, and a write verb on a repo class that is not a model,
+  `Client.new(...).create` or `Tracker.update_columns`, is an `invokes`), `persists` (the *write* subset of that surface —
   `create!`/`update`/`update_columns`/`destroy`/`touch`/… — on a model constant,
   an association proxy `x.orders.create!`, or a record just built from either
   `Order.new(...).save!` / `x.orders.build.save`, resolved to the model; this is how

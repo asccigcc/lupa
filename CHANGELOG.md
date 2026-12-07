@@ -21,6 +21,16 @@
   was a call rather than a constant. The same app gained 47 `calls` and 491 `invokes`. Only
   `new` on a constant is read this way: a class method named `build` may return anything.
 
+### Fixed
+
+- A write verb on a repo class that is not a model is an `invokes` of that class.
+  `SomeClient.new(...).create` and `Tracker.update_columns(...)` were read as writes,
+  failed the model check and dropped, so a service or API client reached that way showed no
+  caller at all. Writes on models and through association accessors are unchanged, and an
+  accessor that names a non-model still drops. On a large production Rails app it added 80
+  `invokes` and lost none: 54 class method calls on one non-model service and 26
+  `.new(...).create`/`.update` chains on API clients and builders.
+
 - `devise_for` expands into the routes Devise actually generates, so `/sign_in` is
   searchable as the path the app really serves. `path:`, `path_names:`, `only:` and `skip:`
   all move the paths with them, and the table is read off Devise's own

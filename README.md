@@ -54,7 +54,7 @@ credentials and no environment setup. A scan of a large app takes about 1–2 se
 |-----|-----------|
 | `calls` | `SomeService.call(...)`, or on a fresh instance: `SomeService.new(...).call` |
 | `enqueues` | `SomeJob.perform_later/async/...` |
-| `invokes` | any other `SomeClass.class_method(...)` on a repo constant, or a method on a fresh instance (`SomeClass.new(...).run`) |
+| `invokes` | any other `SomeClass.class_method(...)` on a repo constant, or a method on a fresh instance (`SomeClass.new(...).run`); a write verb on a repo class that is not a model (`SomeClient.new(...).create`) lands here too |
 | `persists` | a write (`create!`/`update`/`update_columns`/`destroy`/`touch`/…) on a model constant, an association proxy (`patient.orders.create!`), or a record just built from either (`Order.new(...).save!`) → the model |
 | `sends` | an instance method on a record read through a singular accessor (`current_patient.cancel_subscription`, `order.patient.notify!`) → the model, kept only when that model defines the method; the method is the edge's `message` |
 | `emails` | `SomeMailer.action(...).deliver_later/deliver_now` → the mailer |
@@ -74,6 +74,8 @@ A few rules worth knowing:
   found in.
 - `invokes` leaves out the ActiveRecord query surface (`find`, `where`, `new`, …) so real
   business calls aren't buried under `Model.find`. Scopes and custom class methods are kept.
+  A write verb on a repo class that is not a model is that class's own method, so
+  `SomeClient.new(...).create` is an `invokes`, never a `persists`.
 - `persists` resolves an association proxy by its name across the app (`orders` → `Order`).
   If the same name points at different models in different places, lupa drops it.
 - `sends` is the strictest edge. The receiver must be read through an accessor that returns
@@ -86,7 +88,7 @@ A few rules worth knowing:
 - The write surface is ActiveRecord's real one, read off its source, so `update_columns`
   and `touch` count. Methods that only change an object in memory do not: `increment!` is a
   write, `increment` isn't. `increment_counter`/`decrement_counter` are left out because
-  metrics clients claim those names too, and a write verb's `invokes` edge is suppressed.
+  metrics clients claim those names too.
 - The same lookup covers helpers a gem generates. Each `devise_for` declares a scope, so
   `current_patient.update(...)` is a write on `Patient` and `before_action
   :authenticate_patient!` is an `authenticates` edge to it — derived from that app's own
