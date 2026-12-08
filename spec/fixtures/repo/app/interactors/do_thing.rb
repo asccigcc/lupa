@@ -16,7 +16,7 @@ class DoThing
     Widget.create!(name: "y")                 # persists -> Widget (class-level write on a model)
     context.owner.gizmos.create!              # `gizmos` is ambiguous (Widget/Owner) -> dropped
     context.owner.widgets.where(active: true) # a read, not a write -> no persists edge
-    NotifyJob.create(payload: 1)              # write verb on a job constant -> filtered (not a model)
+    NotifyJob.create(payload: 1)              # write verb on a job constant -> invokes NotifyJob (not a write)
   end
 
   def handler_class

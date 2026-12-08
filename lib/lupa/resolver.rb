@@ -39,7 +39,16 @@ module Lupa
     # @param scopes [Array<String>] where dst is looked up (see Hierarchy#scopes)
     def resolve(edge, scopes)
       target = send(Rel.resolution(edge.rel), edge, scopes)
-      edge.with(dst: target, nesting: []) if target
+      return edge.with(dst: target, nesting: []) if target
+
+      plain_invoke(edge, scopes) if edge.rel == "persists"
+    end
+
+    # `create` or `update` on a repo class that is not a model is that class's
+    # own method, so it reads as any other class method would.
+    def plain_invoke(edge, scopes)
+      target = constant(edge, scopes)
+      edge.with(rel: "invokes", dst: target, nesting: []) if target && !consts.model?(target)
     end
 
     def marker(edge, _scopes)

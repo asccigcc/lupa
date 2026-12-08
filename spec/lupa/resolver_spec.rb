@@ -31,7 +31,23 @@ RSpec.describe Lupa::Resolver do
 
   it "resolves persists through a unique association accessor, only onto models" do
     expect(resolve("persists", "widgets", associations: [%w[widgets Widget X]])).to eq(["Shop::Widget"])
-    expect(resolve("persists", "Checkout")).to be_empty
+    expect(resolve("persists", "checkouts", associations: [%w[checkouts Checkout X]])).to be_empty
+  end
+
+  describe "a write verb on a repo class that is not a model" do
+    def resolved(dst)
+      edge = Lupa::Edge.new(src: "X", rel: "persists", dst:, file: "x.rb", line: 1)
+      described_class.new(nodes, []).call([edge]).map { |e| [e.rel, e.dst] }
+    end
+
+    it "keeps it as a plain invokes of that class, since its own code answers the call" do
+      expect(resolved("Checkout")).to eq([%w[invokes Checkout]])
+    end
+
+    it "still records a write on a model and drops a constant the repo does not define" do
+      expect(resolved("Order")).to eq([%w[persists Order]])
+      expect(resolved("Stripe")).to be_empty
+    end
   end
 
   it "drops an accessor that maps to more than one model" do

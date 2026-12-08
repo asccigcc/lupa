@@ -183,7 +183,7 @@ RSpec.describe Lupa::Extractor do
 
     it "records a fresh instance's call, invoke and write against its own class" do
       expect(edges(src: "BuildsThings").map { |e| [e.rel, e.dst] })
-        .to contain_exactly(%w[calls ShipIt], %w[invokes ShipIt], %w[persists Thing])
+        .to contain_exactly(%w[calls ShipIt], %w[invokes ShipIt], %w[persists Thing], %w[invokes ShipIt])
     end
 
     # Every lookalike in the fixtures must drop: a method Devise or a column
@@ -200,9 +200,9 @@ RSpec.describe Lupa::Extractor do
       expect(edges(src: "Thing::Configurator", rel: "persists", dst: "Thing")).not_to be_empty
     end
 
-    it "drops a write verb on a non-model constant" do
-      # NotifyJob.create -> a job, not a model -> filtered out of the write surface.
+    it "records a write verb on a repo class that is not a model as a plain invokes" do
       expect(edges(src: "DoThing", rel: "persists", dst: "NotifyJob")).to be_empty
+      expect(edges(src: "DoThing", rel: "invokes", dst: "NotifyJob")).not_to be_empty
     end
 
     it "resolves a write through an accessor a gem generates" do
